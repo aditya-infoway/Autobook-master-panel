@@ -1,14 +1,17 @@
-import * as Yup from 'yup'
+import * as yup from "yup";
 
 export interface AuthFormValues {
     username: string
     password: string
 }
 
-export const schema = Yup.object().shape({
-    username: Yup.string()
-        .trim()
-        .required('Product Title Required'),
-    password: Yup.string().trim()
-        .required('Product Title Required'),
-})
+export const schema = yup.object({
+  username: yup
+    .string()
+    .email("Enter valid email")
+    .required("Email is required"),
+
+  password: yup
+    .string()
+    .required("Password is required"),
+});

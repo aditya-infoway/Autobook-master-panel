@@ -1,13 +1,11 @@
+import { Country, State, City } from "country-state-city";
+
 export const businessTypes = [
-  { id: "manufacturing", label: "Manufacturing" },
-  { id: "retail", label: "Retail" },
-  { id: "wholesale", label: "Wholesale" },
-  { id: "service", label: "Service" },
-  { id: "agriculture", label: "Agriculture" },
-  { id: "technology", label: "Technology" },
-  { id: "healthcare", label: "Healthcare" },
-  { id: "education", label: "Education" },
-  { id: "other", label: "Other" },
+  { id: "Manufacturing", label: "Manufacturing" },
+  { id: "Retail", label: "Retail" },
+  { id: "Wholesale", label: "Wholesale" },
+  { id: "Service", label: "Service" },
+  { id: "Other", label: "Other" },
 ];
 
 export const employeeSizes = [
@@ -18,66 +16,28 @@ export const employeeSizes = [
   { id: "500+", label: "500+ Employees" },
 ];
 
-export const countries = [{ id: "in", label: "India" }];
+export const countries = Country.getAllCountries().map((c) => ({
+  id: c.isoCode,
+  label: c.name,
+}));
 
-export const statesByCountry: Record<string, { id: string; label: string }[]> = {
-  in: [
-    { id: "mh", label: "Maharashtra" },
-    { id: "gj", label: "Gujarat" },
-    { id: "ka", label: "Karnataka" },
-    { id: "dl", label: "Delhi" },
-  ],
-};
+export function getStatesByCountry(countryIsoCode: string) {
+  return State.getStatesOfCountry(countryIsoCode).map((s) => ({
+    id: s.isoCode,
+    label: s.name,
+  }));
+}
 
-export const districtsByState: Record<string, { id: string; label: string }[]> = {
-  mh: [
-    { id: "pune", label: "Pune" },
-    { id: "mumbai", label: "Mumbai" },
-    { id: "nagpur", label: "Nagpur" },
-  ],
-  gj: [
-    { id: "ahmedabad", label: "Ahmedabad" },
-    { id: "surat", label: "Surat" },
-  ],
-  ka: [
-    { id: "bengaluru", label: "Bengaluru" },
-    { id: "mysuru", label: "Mysuru" },
-  ],
-  dl: [{ id: "new-delhi", label: "New Delhi" }],
-};
+// District dropdown — dynamic, library ke City data se
+export function getDistrictsByState(countryIsoCode: string, stateIsoCode: string) {
+  return City.getCitiesOfState(countryIsoCode, stateIsoCode).map((c) => ({
+    id: c.name.toLowerCase().replace(/\s+/g, "-"),
+    label: c.name,
+  }));
+}
 
-export const talukasByDistrict: Record<string, { id: string; label: string }[]> = {
-  pune: [
-    { id: "haveli", label: "Haveli" },
-    { id: "mulshi", label: "Mulshi" },
-    { id: "bhor", label: "Bhor" },
-  ],
-  mumbai: [
-    { id: "andheri", label: "Andheri" },
-    { id: "dadar", label: "Dadar" },
-  ],
-  nagpur: [
-    { id: "nagpur-rural", label: "Nagpur Rural" },
-    { id: "kamptee", label: "Kamptee" },
-  ],
-  ahmedabad: [
-    { id: "daskroi", label: "Daskroi" },
-    { id: "sanand", label: "Sanand" },
-  ],
-  surat: [
-    { id: "choryasi", label: "Choryasi" },
-    { id: "kamrej", label: "Kamrej" },
-  ],
-  bengaluru: [
-    { id: "bangalore-north", label: "Bangalore North" },
-    { id: "bangalore-south", label: "Bangalore South" },
-  ],
-  mysuru: [
-    { id: "mysuru-taluk", label: "Mysuru" },
-    { id: "nanjangud", label: "Nanjangud" },
-  ],
-  "new-delhi": [
-    { id: "central", label: "Central Delhi" },
-    { id: "south", label: "South Delhi" },
-  ],
-};
+// Taluka — library me data nahi hai, isliye same city list reuse kar rahe hain
+// (district-level granularity se aage library kuch nahi deti)
+export function getTalukasByDistrict(countryIsoCode: string, stateIsoCode: string) {
+  return getDistrictsByState(countryIsoCode, stateIsoCode);
+}

@@ -1,4 +1,5 @@
 // Import Dependencies
+import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import {
@@ -15,9 +16,9 @@ import { Input, Textarea } from "@/components/ui";
 import { useAddProductFormContext } from "../AddProductFormContext";
 import {
   countries,
-  districtsByState,
-  statesByCountry,
-  talukasByDistrict,
+  getStatesByCountry,
+  getDistrictsByState,
+  getTalukasByDistrict,
 } from "../constants";
 import { companySchema, CompanyType } from "../schema";
 import { StepActions } from "../components/StepActions";
@@ -45,13 +46,38 @@ export function CompanyInformation({
     defaultValues: state.formData.company,
   });
 
-  const selectedCountry = watch("country");
-  const selectedState = watch("state");
+  // Form fields (country/state) ab NAME store karenge (DB ke liye)
+  // Ye local codes sirf dropdown cascading (states/districts fetch) ke liye hain
+  const [countryCode, setCountryCode] = useState("");
+  const [stateCode, setStateCode] = useState("");
+
+  const selectedCountryName = watch("country"); // e.g. "India"
+  const selectedStateName = watch("state");     // e.g. "Gujarat"
   const selectedDistrict = watch("district");
 
-  const states = statesByCountry[selectedCountry] || [];
-  const districts = districtsByState[selectedState] || [];
-  const talukas = talukasByDistrict[selectedDistrict] || [];
+  const statesList = countryCode ? getStatesByCountry(countryCode) : [];
+  const districts =
+    countryCode && stateCode ? getDistrictsByState(countryCode, stateCode) : [];
+  const talukas =
+    countryCode && stateCode ? getTalukasByDistrict(countryCode, stateCode) : [];
+
+  // Edit mode / defaultValues me naam se code reverse-derive karna
+  // (taaki page load pe states/districts list correctly populate ho)
+  useEffect(() => {
+    if (selectedCountryName && !countryCode) {
+      const match = countries.find((c) => c.label === selectedCountryName);
+      if (match) setCountryCode(match.id);
+    }
+  }, [selectedCountryName]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (selectedStateName && countryCode && !stateCode) {
+      const match = getStatesByCountry(countryCode).find(
+        (s) => s.label === selectedStateName,
+      );
+      if (match) setStateCode(match.id);
+    }
+  }, [selectedStateName, countryCode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onSubmit = (data: CompanyType) => {
     dispatch({ type: "SET_FORM_DATA", payload: { company: data } });
@@ -137,9 +163,11 @@ export function CompanyInformation({
             render={({ field: { value, onChange, ...rest } }) => (
               <Listbox
                 data={countries}
-                value={countries.find((item) => item.id === value) || null}
+                value={countries.find((item) => item.label === value) || null}
                 onChange={(item) => {
-                  onChange(item.id);
+                  onChange(item.label); // DB me naam store hoga
+                  setCountryCode(item.id); // cascading ke liye code
+                  setStateCode("");
                   setValue("state", "");
                   setValue("district", "");
                   setValue("taluka", "");
@@ -157,10 +185,11 @@ export function CompanyInformation({
             name="state"
             render={({ field: { value, onChange, ...rest } }) => (
               <Listbox
-                data={states}
-                value={states.find((item) => item.id === value) || null}
+                data={statesList}
+                value={statesList.find((item) => item.label === value) || null}
                 onChange={(item) => {
-                  onChange(item.id);
+                  onChange(item.label); // DB me naam store hoga
+                  setStateCode(item.id); // cascading ke liye code
                   setValue("district", "");
                   setValue("taluka", "");
                 }}
@@ -168,7 +197,7 @@ export function CompanyInformation({
                 placeholder="Select state"
                 displayField="label"
                 error={errors.state?.message}
-                inputProps={{ disabled: !selectedCountry }}
+                inputProps={{ disabled: !countryCode }}
                 {...rest}
               />
             )}
@@ -191,7 +220,7 @@ export function CompanyInformation({
                 placeholder="Select district"
                 displayField="label"
                 error={errors.district?.message}
-                inputProps={{ disabled: !selectedState }}
+                inputProps={{ disabled: !stateCode }}
                 {...rest}
               />
             )}
@@ -208,7 +237,7 @@ export function CompanyInformation({
                 placeholder="Select taluka"
                 displayField="label"
                 error={errors.taluka?.message}
-                inputProps={{ disabled: !selectedDistrict }}
+                inputProps={{ disabled: !stateCode }}
                 {...rest}
               />
             )}

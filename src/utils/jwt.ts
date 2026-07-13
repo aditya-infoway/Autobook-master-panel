@@ -1,29 +1,19 @@
-import { jwtDecode } from "jwt-decode";
 import axios from "./axios";
 
+// Ye token JWT nahi hai — backend uniqueId() se plain random string generate karta hai
+// aur DB (admin.token column) me store karta hai. Isliye local JWT-decode/exp-check
+// yahan lagana galat approach tha. Real validation server-side hi hoti hai
+// (checktoken DB lookup + 403 handling jo ApiHelper me already hai).
 const isTokenValid = (authToken: string): boolean => {
-  try {
-    const decoded: { exp?: number } = jwtDecode(authToken);
-    if (!decoded.exp) {
-      console.error("Token does not contain an expiration time.");
-      return false;
-    }
-
-    const currentTime = Date.now() / 1000; // Current time in seconds since epoch
-    return decoded.exp > currentTime;
-  } catch (err) {
-    console.error("Failed to decode token:", err);
-    return false;
-  }
+  // Sirf presence check — token exist karta hai aur empty nahi hai
+  return typeof authToken === "string" && authToken.trim() !== "";
 };
 
 const setSession = (authToken?: string | null): void => {
   if (typeof authToken === "string" && authToken.trim() !== "") {
-    // Store token in local storage and set authorization header for axios
     localStorage.setItem("authToken", authToken);
     axios.defaults.headers.common.Authorization = `Bearer ${authToken}`;
   } else {
-    // Remove token from local storage and delete authorization header from axios
     localStorage.removeItem("authToken");
     delete axios.defaults.headers.common.Authorization;
   }

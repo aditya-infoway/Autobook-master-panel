@@ -10,6 +10,7 @@ import { Input } from "@/components/ui";
 import { useAddProductFormContext } from "../AddProductFormContext";
 import { loginSchema, LoginType } from "../schema";
 import { StepActions } from "../components/StepActions";
+import { Post, toastsuccessmsg, toasterrormsg } from "@/ApiHelper";
 
 // ----------------------------------------------------------------------
 
@@ -33,14 +34,39 @@ export function LoginInformation({
     defaultValues: state.formData.login,
   });
 
-  const onSubmit = (data: LoginType) => {
+  const onSubmit = async (data: LoginType) => {
     setLoading(true);
-    setTimeout(() => {
-      dispatch({ type: "SET_FORM_DATA", payload: { login: data } });
-      dispatch({ type: "SET_STEP_STATUS", payload: { login: { isDone: true } } });
+
+    const { confirmPassword, ...loginPayload } = data;
+
+    const payload = {
+      ...state.formData.company,
+      ...state.formData.business,
+      ...data,
+    };
+
+    try {
+      const response = await Post("master/company/create", payload, false);
+
+      if (response?.data?.status === 200) {
+        dispatch({ type: "SET_FORM_DATA", payload: { login: data } });
+        dispatch({
+          type: "SET_STEP_STATUS",
+          payload: { login: { isDone: true } },
+        });
+        toastsuccessmsg(response?.data?.message || "Registration submitted successfully");
+        setFinished(true);
+      } else {
+        toasterrormsg(response?.data?.message || "Something went wrong");
+      }
+    } catch (error: any) {
+      // agar backend HTTP error status (4xx/5xx) bhejta hai to ye catch me aayega
+      toasterrormsg(
+        error?.response?.data?.message || "Failed to submit registration",
+      );
+    } finally {
       setLoading(false);
-      setFinished(true);
-    }, 1000);
+    }
   };
 
   return (
