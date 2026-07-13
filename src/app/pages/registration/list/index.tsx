@@ -9,7 +9,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import clsx from "clsx";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Page } from "@/components/shared/Page";
 import { PaginationSection } from "@/components/shared/table/PaginationSection";
@@ -18,17 +18,41 @@ import { TableSortIcon } from "@/components/shared/table/TableSortIcon";
 import { Card, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
 import { useThemeContext } from "@/app/contexts/theme/context";
 import { fuzzyFilter } from "@/utils/react-table/fuzzyFilter";
+import { Get, toasterrormsg } from "@/ApiHelper"; // apna actual path daal dena
 import { columns } from "./columns";
-import { initialRegistrations, Registration } from "./data";
+import { Registration } from "./data";
 import { Toolbar } from "./Toolbar";
 
 export default function RegistrationList() {
   const { cardSkin } = useThemeContext();
-  const [registrations, setRegistrations] =
-    useState<Registration[]>(initialRegistrations);
+  const [registrations, setRegistrations] = useState<Registration[]>([]);
+  const [loading, setLoading] = useState(true);
   const [globalFilter, setGlobalFilter] = useState("");
   const [sorting, setSorting] = useState<SortingState>([]);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+
+  const fetchRegistrations = async () => {
+    setLoading(true);
+    try {
+      const response = await Get("master/company/list", {}, false);
+
+      if (response?.data?.status === 200) {
+        setRegistrations(response.data.data || []);
+      } else {
+        toasterrormsg(response?.data?.message || "Failed to load registrations");
+      }
+    } catch (error: any) {
+      toasterrormsg(
+        error?.response?.data?.message || "Failed to load registrations",
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchRegistrations();
+  }, []);
 
   const table = useReactTable({
     data: registrations,
@@ -107,7 +131,16 @@ export default function RegistrationList() {
                   ))}
                 </THead>
                 <TBody>
-                  {table.getRowModel().rows.length > 0 ? (
+                  {loading ? (
+                    <Tr>
+                      <Td
+                        colSpan={columns.length}
+                        className="py-10 text-center text-gray-500"
+                      >
+                        Loading registrations...
+                      </Td>
+                    </Tr>
+                  ) : table.getRowModel().rows.length > 0 ? (
                     table.getRowModel().rows.map((row) => (
                       <Tr
                         key={row.id}

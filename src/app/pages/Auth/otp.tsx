@@ -3,7 +3,7 @@ import { useRef, useState, useEffect, KeyboardEvent, ClipboardEvent } from "reac
 import { useNavigate } from "react-router";
 
 // Local Imports
-import { Button, Card, InputErrorMsg } from "@/components/ui";
+import { Button, Card } from "@/components/ui";
 import { useAuthContext } from "@/app/contexts/auth/context";
 import { APP_LOGO } from "@/constants/app";
 import { Page } from "@/components/shared/Page";
@@ -12,22 +12,25 @@ import { Page } from "@/components/shared/Page";
 
 const OTP_LENGTH = 4;
 
-
 export default function OtpVerify() {
-    
-  const { verifyOtp, errorMessage, user } = useAuthContext();
+  const { verifyOtp, resendOtp, pendingToken, pendingEmail } =
+    useAuthContext();
   const navigate = useNavigate();
   const [otp, setOtp] = useState<string[]>(Array(OTP_LENGTH).fill(""));
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
   const [resendTimer, setResendTimer] = useState(30);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-  // Redirect to login if user not set (accessed directly)
+  // agar direct /otp pe aaya hai bina login kiye (no pending token), login pe bhej do
   useEffect(() => {
-    if (!user) {
+    const hasPending =
+      pendingToken || window.sessionStorage.getItem("pendingToken");
+
+    if (!hasPending) {
       navigate("/login");
     }
-  }, [user, navigate]);
+  }, [pendingToken, navigate]);
 
   // Resend countdown timer
   useEffect(() => {
@@ -89,17 +92,25 @@ export default function OtpVerify() {
       await verifyOtp(otpValue);
       navigate("/dashboards/home");
     } catch {
-      // error handled by context
+      // error already shown via toast + errorMessage in context
+      setOtp(Array(OTP_LENGTH).fill(""));
+      focusInput(0);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleResend = () => {
-    setOtp(Array(OTP_LENGTH).fill(""));
-    setResendTimer(30);
-    focusInput(0);
-    // call your resend OTP API here if needed
+  const handleResend = async () => {
+    if (resending || resendTimer > 0) return;
+    setResending(true);
+    try {
+      await resendOtp();
+      setOtp(Array(OTP_LENGTH).fill(""));
+      setResendTimer(30);
+      focusInput(0);
+    } finally {
+      setResending(false);
+    }
   };
 
   const isComplete = otp.every((d) => d !== "");
@@ -136,7 +147,14 @@ export default function OtpVerify() {
                     OTP Verification
                   </h2>
                   <p className="mt-1 text-sm text-gray-500 dark:text-dark-300">
-                    Enter the 4-digit code sent to your registered email
+                    Enter the 4-digit code sent to{" "}
+                    {pendingEmail ? (
+                      <span className="font-medium text-gray-700 dark:text-dark-100">
+                        {pendingEmail}
+                      </span>
+                    ) : (
+                      "your registered email"
+                    )}
                   </p>
                 </div>
 
@@ -158,12 +176,6 @@ export default function OtpVerify() {
                         className="h-12 w-10 sm:h-14 sm:w-12 rounded-lg border border-gray-300 bg-transparent text-center text-lg font-semibold text-gray-800 outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-dark-450 dark:text-dark-50 dark:focus:border-primary-400"
                       />
                     ))}
-                  </div>
-
-                  <div className="mt-3">
-                    <InputErrorMsg when={(errorMessage && errorMessage !== "") as boolean}>
-                      {errorMessage}
-                    </InputErrorMsg>
                   </div>
 
                   <Button
@@ -191,9 +203,10 @@ export default function OtpVerify() {
                       <button
                         type="button"
                         onClick={handleResend}
-                        className="text-primary-600 transition-colors hover:text-primary-800 dark:text-primary-400 dark:hover:text-primary-600 font-medium"
+                        disabled={resending}
+                        className="text-primary-600 transition-colors hover:text-primary-800 dark:text-primary-400 dark:hover:text-primary-600 font-medium disabled:opacity-50"
                       >
-                        Resend OTP
+                        {resending ? "Sending..." : "Resend OTP"}
                       </button>
                     </p>
                   )}
