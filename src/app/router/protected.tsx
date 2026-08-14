@@ -43,61 +43,26 @@ const protectedRoutes: RouteObject = {
           children: [
             {
               index: true,
-              element: <Navigate to="/registration/new" replace />,
+              element: <Navigate to="/registration/companyregister" replace />,
             },
             {
-              path: "new",
-              lazy: async () => ({
-                Component: (await import("@/app/pages/registration/list"))
-                  .default,
-              }),
-            },
-            {
-              path: "create",
-              lazy: async () => ({
-                Component: (await import("@/app/pages/registration/create"))
-                  .default,
-              }),
-            },
-            {
-              path: "expired",
+              path: "companyregister",
               lazy: async () => ({
                 Component: (
-                  await import("@/app/pages/registration/expired")
-                ).default,
-              }),
-            },
-          ],
-        },
-        {
-          path: "leads",
-          children: [
-            {
-              index: true,
-              element: <Navigate to="/leads/new" replace />,
-            },
-            {
-              path: "new",
-              lazy: async () => ({
-                Component: (await import("@/app/pages/leads/new")).default,
-              }),
-            },
-            {
-              path: "today-schedule",
-              lazy: async () => ({
-                Component: (
-                  await import("@/app/pages/leads/today-schedule")
+                  await import("@/app/pages/registration/companyregister")
                 ).default,
               }),
             },
             {
-              path: "follow-up",
+              path: "addcompany",
               lazy: async () => ({
-                Component: (await import("@/app/pages/leads/follow-up")).default,
+                Component: (await import("@/app/pages/registration/addcompany"))
+                  .default,
               }),
             },
           ],
         },
+       
       ],
     },
     // The app layout supports only the main layout. Avoid using it for other layouts.

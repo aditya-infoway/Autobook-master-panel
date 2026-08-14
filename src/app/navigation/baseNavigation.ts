@@ -18,7 +18,7 @@ export const baseNavigationObj: Record<string, NavigationTree> = {
     type: "collapse",
     path: "/registration",
     title: "Registration",
-    transKey: "nav.registration.registration",
+    transKey: "Registration",
     icon: "registration",
   },
   leads: {

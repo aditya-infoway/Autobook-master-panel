@@ -5,20 +5,13 @@ export const registration: NavigationTree = {
   ...baseNavigationObj["registration"],
   childs: [
     {
-      id: "registration.new",
+      id: "registration",
       type: "item",
-      path: "/registration/new",
-      title: "New Registration",
-      transKey: "nav.registration.new",
+      path: "/registration/companyregister",
+      title: "Company Register",
+      transKey: "Company Register",
       icon: "registration.new",
     },
-    {
-      id: "registration.expired",
-      type: "item",
-      path: "/registration/expired",
-      title: "Expired Registrations",
-      transKey: "nav.registration.expired",
-      icon: "registration.expired",
-    },
+  
   ],
 };
